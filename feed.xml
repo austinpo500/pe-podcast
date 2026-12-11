@@ -3,7 +3,7 @@
     <atom:link href="https://austinpo500.github.io/pe-podcast/feed.xml" rel="self" type="application/rss+xml"/>
     <itunes:new-feed-url>https://austinpo500.github.io/pe-podcast/feed.xml</itunes:new-feed-url>
 		<title><![CDATA[Proper English with Austin]]></title>
-		<description><![CDATA[Friendly chats about everyday life and travel in proper British English, with your hosts Henry and Harriet. A new episode every other day.]]></description>
+		<description><![CDATA[Friendly chats about everyday life and travel in proper British English, with your hosts Henry and Harriet, every other day. Plus the Sports Desk: Jude and Keely talk MLB, NBA, Euroleague, football and cricket from a British angle, three times a week.]]></description>
 		<link>https://podcasters.spotify.com/pod/show/austin-liu5</link>
 		<generator>Anchor Podcasts</generator>
 		<lastBuildDate>Wed, 09 Dec 2026 23:04:26 GMT</lastBuildDate>
@@ -13,7 +13,7 @@
 		<language><![CDATA[en-gb]]></language>
 		<atom:link rel="hub" href="https://pubsubhubbub.appspot.com/"/>
 		<itunes:author>AUSTINNATION</itunes:author>
-		<itunes:summary><![CDATA[Friendly chats about everyday life and travel in proper British English, with your hosts Henry and Harriet. A new episode every other day.]]></itunes:summary>
+		<itunes:summary><![CDATA[Friendly chats about everyday life and travel in proper British English, with your hosts Henry and Harriet, every other day. Plus the Sports Desk: Jude and Keely talk MLB, NBA, Euroleague, football and cricket from a British angle, three times a week.]]></itunes:summary>
 		<itunes:type>episodic</itunes:type>
 		<itunes:owner>
 			<itunes:name>AUSTINNATION</itunes:name>
