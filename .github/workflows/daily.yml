@@ -1,0 +1,107 @@
+# PE 每日準備（2026-12 從私人 pe-brain 搬來公開倉庫跑，GitHub Actions 分鐘數免費）
+# 程式和大腦都還在私人 pe-brain；這裡只放排程，執行時用 PE_BRAIN_TOKEN 取用 pe-brain、做完存回去。
+# 🔒 公開倉庫規則：只用 schedule／workflow_dispatch（不可加 pull_request）；不要在 run 裡 echo 任何 secrets。
+name: PE 每日準備
+on:
+  schedule:
+    - cron: "0 12 * * *"        # 台灣時間每天 20:00（準備明天的內容）
+    - cron: "17 13 * * *"       # 備援 21:17：已經準備好就在裝套件前跳過
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "發布日期 YYYY-MM-DD（空白 = 明天）"
+        required: false
+      podcast:
+        description: "Podcast：auto（照每 2 天）／yes（強制做）／no（不做）"
+        default: auto
+      force:
+        description: "已經準備過也重做"
+        type: boolean
+        default: false
+      dry_run:
+        description: "試跑：只產生、不上傳、不存檔"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: pe-brain-write
+  cancel-in-progress: false
+jobs:
+  prepare:
+    if: github.repository == 'austinpo500/pe-podcast'
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    defaults:
+      run:
+        working-directory: brain
+    steps:
+      - name: 取私人大腦 pe-brain
+        uses: actions/checkout@v4
+        with:
+          repository: austinpo500/pe-brain
+          token: ${{ secrets.PE_BRAIN_TOKEN }}
+          path: brain
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: 先檢查要不要跑（已準備過就跳過，不裝任何套件）
+        id: chk
+        env:
+          INPUT_DATE: ${{ inputs.date }}
+          PODCAST: ${{ inputs.podcast || 'auto' }}
+          FORCE: ${{ inputs.force || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: python scripts/should_run.py daily
+      - name: pip 快取
+        if: steps.chk.outputs.run == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/pip
+          key: pip-daily-${{ hashFiles('brain/requirements.txt') }}-${{ steps.chk.outputs.tts }}-v1
+      - name: 安裝 ffmpeg
+        if: steps.chk.outputs.run == 'true'
+        run: which ffmpeg || (sudo apt-get update -q && sudo apt-get install -y -q ffmpeg)
+      - name: 千問模型（快取）
+        if: steps.chk.outputs.run == 'true' && steps.chk.outputs.tts == 'true'
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/huggingface
+          key: hf-qwen3-tts-0.6b-base
+      - name: 安裝套件
+        if: steps.chk.outputs.run == 'true'
+        run: |
+          if [ "${{ steps.chk.outputs.tts }}" = "true" ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+            pip install -q torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+            pip install -q qwen-tts
+          fi
+          pip install -q -r requirements.txt
+      - name: 準備內容
+        if: steps.chk.outputs.run == 'true'
+        env:
+          GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
+          PEXELS_API_KEY: ${{ secrets.PEXELS_API_KEY }}
+          PE_GH_TOKEN: ${{ secrets.PE_GH_TOKEN }}
+          INPUT_DATE: ${{ inputs.date }}
+          PODCAST: ${{ inputs.podcast || 'auto' }}
+          FORCE: ${{ inputs.force || 'false' }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: python scripts/prepare.py
+      - name: 存回私人大腦 pe-brain
+        if: always() && steps.chk.outputs.run == 'true' && inputs.dry_run != true
+        run: |
+          git config user.name "pe-bot"
+          git config user.email "pe-bot@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet && exit 0
+          git commit -q -m "PE 每日準備 $(TZ=Asia/Taipei date +%F)"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 10; done
+          exit 1
+      - name: 試跑結果（下載看圖卡、音檔）
+        if: always() && inputs.dry_run == true
+        uses: actions/upload-artifact@v4
+        with:
+          name: pe-dry-run
+          path: brain/out/
+          retention-days: 3
