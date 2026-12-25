@@ -74,6 +74,7 @@ jobs:
       - name: 準備 Sports Desk
         if: steps.chk.outputs.run == 'true'
         env:
+          GOOGLE_FREE_KEY: ${{ secrets.GOOGLE_FREE_KEY }}      # 免費金鑰先用；沒設就只用下面的付費金鑰
           GOOGLE_API_KEY: ${{ secrets.GOOGLE_API_KEY }}
           PE_GH_TOKEN: ${{ secrets.PE_GH_TOKEN }}
           INPUT_DATE: ${{ inputs.date }}
